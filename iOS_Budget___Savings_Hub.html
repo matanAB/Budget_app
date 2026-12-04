@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  
+  <!-- iOS Web App / PWA Native Capabilities -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WalletHub" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  
+  <title>WalletHub — iOS Budget, Savings & Apple Pay Tracker</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            ios: {
+              bgLight: '#F2F2F7',
+              cardLight: '#FFFFFF',
+              bgDark: '#000000',
+              cardDark: '#1C1C1E',
+              elevatedDark: '#2C2C2E',
+              blue: '#007AFF',
+              green: '#34C759',
+              indigo: '#5856D6',
+              orange: '#FF9500',
+              pink: '#FF2D55',
+              purple: '#AF52DE',
+              red: '#FF3B30',
+              teal: '#5AC8FA',
+              yellow: '#FFCC00',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Safe area insets for iPhone Notch / Dynamic Island & Home Indicator */
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+      padding-top: var(--sat);
+      padding-bottom: calc(96px + var(--sab));
+    }
+
+    .safe-top {
+      padding-top: max(12px, var(--sat));
+    }
+
+    .safe-bottom {
+      padding-bottom: max(16px, var(--sab));
+    }
+
+    /* Smooth custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(142, 142, 147, 0.35);
+      border-radius: 9999px;
+    }
+
+    /* Hide scrollbar for horizontal pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Bottom sheet slide-up animation */
+    @keyframes slideUp {
+      from {
+        transform: translateY(100%);
+        opacity: 0.7;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .animate-sheet {
+      animation: slideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-fade {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+
+    /* Number input spinner removal */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-ios-bgLight dark:bg-ios-bgDark text-slate-900 dark:text-slate-50 transition-colors duration-200 selection:bg-blue-500/20">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-none w-[92%] max-w-md flex flex-col gap-2 safe-top"></div>
+
+  <!-- Sticky Frosted Glass Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-xl bg-ios-bgLight/80 dark:bg-ios-bgDark/80 border-b border-slate-200/70 dark:border-zinc-800/80 safe-top">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- Brand & Month Selector -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-emerald-400 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight leading-tight">WalletHub</h1>
+          <div class="flex items-center gap-1">
+            <input type="month" id="month-picker" class="text-xs font-medium text-slate-500 dark:text-zinc-400 bg-transparent border-none p-0 focus:ring-0 cursor-pointer" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Controls: Currency Selector, Apple Pay Guide, Theme, Settings -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Currency Dropdown -->
+        <div class="relative">
+          <select id="currency-select" aria-label="Select Currency" class="appearance-none bg-white dark:bg-ios-cardDark border border-slate-200/80 dark:border-zinc-800 text-xs sm:text-sm font-semibold rounded-xl pl-2.5 pr-7 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+            <!-- Populated via JS -->
+          </select>
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+          </svg>
+        </div>
+
+        <!-- Apple Pay Shortcut Setup Button -->
+        <button onclick="openModal('apple-pay-modal')" title="Apple Pay Automation Setup" class="flex items-center gap-1.5 bg-slate-900 dark:bg-white text-white dark:text-slate-950 text-xs font-semibold px-2.5 py-2 rounded-xl shadow-sm active:scale-95 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.15 1.86-1.02 2.97 1.07.08 2.17-.54 2.84-1.35z"/>
+          </svg>
+          <span class="hidden sm:inline">Apple Pay</span>
+        </button>
+
+        <!-- Dark Mode Toggle -->
+        <button onclick="toggleTheme()" aria-label="Toggle Dark Mode" class="p-2 rounded-xl bg-white dark:bg-ios-cardDark border border-slate-200/80 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 shadow-sm active:scale-95 transition">
+          <svg id="theme-icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+          <svg id="theme-icon-moon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+        </button>
+
+        <!-- Settings Button -->
+        <button onclick="openModal('settings-modal')" aria-label="Settings" class="p-2 rounded-xl bg-white dark:bg-ios-cardDark border border-slate-200/80 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 shadow-sm active:scale-95 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Hub -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-6">
+
+    <!-- 1. Hero Overview Card (Apple Wallet Style) -->
+    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-zinc-900 dark:from-zinc-900 dark:via-zinc-900 dark:to-black text-white p-5 sm:p-6 shadow-xl border border-slate-700/50 dark:border-zinc-800">
+      <!-- Subtle ambient glow -->
+      <div class="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-blue-500/20 blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-20 -left-20 w-56 h-56 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Monthly Spending</p>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span id="hero-spent" class="text-3xl sm:text-4xl font-extrabold tracking-tight">₪0</span>
+              <span class="text-sm text-slate-400">of <span id="hero-budget" class="text-slate-200 font-semibold">₪0</span> budget</span>
+            </div>
+          </div>
+
+          <!-- Separate Wealth & Savings Pill -->
+          <div class="bg-emerald-500/15 border border-emerald-400/30 rounded-2xl px-3.5 py-2.5 text-right">
+            <div class="flex items-center justify-end gap-1.5 text-emerald-300 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              Saved & Invested
+            </div>
+            <div class="text-lg sm:text-xl font-bold text-emerald-400 mt-0.5">
+              <span id="hero-saved">₪0</span>
+              <span class="text-xs font-normal text-emerald-300/80">/ <span id="hero-savings-goal">₪0</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spending Budget Progress Bar -->
+        <div class="mt-5">
+          <div class="flex justify-between text-xs font-medium mb-1.5">
+            <span id="hero-remaining-label" class="text-slate-300">Remaining to spend: ₪0</span>
+            <span id="hero-percent-label" class="text-slate-300">0%</span>
+          </div>
+          <div class="w-full h-3 bg-white/10 rounded-full overflow-hidden p-0.5">
+            <div id="hero-progress-bar" class="h-full rounded-full bg-gradient-to-r from-blue-400 to-indigo-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Allocation Stacked Breakdown Bar -->
+        <div class="mt-5 pt-4 border-t border-white/10">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+            <span>Cashflow Breakdown (Spending vs. Wealth Building)</span>
+            <span id="savings-rate-badge" class="text-emerald-400 font-semibold">0% Savings Rate</span>
+          </div>
+          <div id="stacked-bar" class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden flex gap-0.5">
+            <!-- Segments injected by JS -->
+          </div>
+          <div id="stacked-legend" class="flex flex-wrap gap-x-4 gap-y-1.5 mt-2.5 text-[11px] text-slate-300">
+            <!-- Legend items injected by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Navigation Tabs & Quick Actions -->
+    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <!-- Segmented Control -->
+      <div class="grid grid-cols-3 bg-slate-200/80 dark:bg-ios-cardDark p-1 rounded-2xl text-xs sm:text-sm font-semibold">
+        <button onclick="setActiveTab('all')" id="tab-all" class="tab-btn py-2 px-3 rounded-xl bg-white dark:bg-ios-elevatedDark text-slate-900 dark:text-white shadow-sm transition">
+          All Hubs
+        </button>
+        <button onclick="setActiveTab('spending')" id="tab-spending" class="tab-btn py-2 px-3 rounded-xl text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition">
+          Spending (14)
+        </button>
+        <button onclick="setActiveTab('savings')" id="tab-savings" class="tab-btn py-2 px-3 rounded-xl text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition">
+          Wealth & Future (3)
+        </button>
+      </div>
+
+      <!-- Action Pills -->
+      <div class="flex items-center gap-2 self-end sm:self-auto">
+        <button onclick="openModal('new-category-modal')" class="text-xs font-semibold px-3 py-2 rounded-xl bg-white dark:bg-ios-cardDark border border-slate-200/80 dark:border-zinc-800 text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 active:scale-95 transition flex items-center gap-1.5 shadow-sm">
+          <span>+ Category</span>
+        </button>
+        <button onclick="openQuickAddModal()" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 active:scale-95 transition flex items-center gap-1.5 shadow-sm">
+          <span>Simulate Apple Pay</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. Savings, Investment & Retirement Section -->
+    <section id="section-savings" class="space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <h2 class="text-base sm:text-lg font-bold tracking-tight">Savings, Investment & Retirement</h2>
+        </div>
+        <span class="text-xs font-medium text-slate-500 dark:text-zinc-400">Tap card to set goal</span>
+      </div>
+      <div id="savings-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- Savings cards rendered via JS -->
+      </div>
+    </section>
+
+    <!-- 4. Spending & Living Categories Section -->
+    <section id="section-spending" class="space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+          <h2 class="text-base sm:text-lg font-bold tracking-tight">Spending & Living Budgets</h2>
+        </div>
+        <span class="text-xs font-medium text-slate-500 dark:text-zinc-400">Tap card to edit limit</span>
+      </div>
+      <div id="spending-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Spending cards rendered via JS -->
+      </div>
+    </section>
+
+    <!-- 5. Recent Transactions Feed -->
+    <section class="space-y-3 pt-2">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+        <h2 class="text-base sm:text-lg font-bold tracking-tight">Recent Transactions</h2>
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1 sm:w-52">
+            <input type="text" id="tx-search" placeholder="Search merchant or note..." oninput="renderTransactions()" class="w-full text-xs bg-white dark:bg-ios-cardDark border border-slate-200/80 dark:border-zinc-800 rounded-xl pl-8 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
+          <select id="tx-filter-cat" onchange="renderTransactions()" class="text-xs bg-white dark:bg-ios-cardDark border border-slate-200/80 dark:border-zinc-800 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 max-w-[130px]">
+            <option value="all">All Categories</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="transactions-list" class="bg-white dark:bg-ios-cardDark rounded-3xl border border-slate-200/70 dark:border-zinc-800/80 divide-y divide-slate-100 dark:divide-zinc-800/80 overflow-hidden shadow-sm">
+        <!-- Transaction rows rendered via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Bottom Action Button (+ Log Transaction) -->
+  <div class="fixed bottom-0 left-0 right-0 z-30 pointer-events-none flex justify-center safe-bottom px-4 pb-4">
+    <button onclick="openQuickAddModal()" class="pointer-events-auto flex items-center gap-2.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold text-sm sm:text-base px-6 py-3.5 rounded-full shadow-lg shadow-blue-600/30 transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+      </svg>
+      <span>Log Transaction</span>
+    </button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: APPLE PAY / QUICK CATEGORIZE BOTTOM SHEET                    -->
+  <!-- ===================================================================== -->
+  <div id="quick-add-modal" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeModal('quick-add-modal')" class="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade"></div>
+    <div class="absolute bottom-0 left-0 right-0 sm:inset-0 sm:flex sm:items-center sm:justify-center pointer-events-none">
+      <div class="pointer-events-auto w-full sm:max-w-lg bg-white dark:bg-ios-cardDark rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200 dark:border-zinc-800 max-h-[92vh] flex flex-col animate-sheet safe-bottom">
+        
+        <!-- Sheet Handle (Mobile) -->
+        <div class="w-10 h-1.5 bg-slate-300 dark:bg-zinc-700 rounded-full mx-auto mt-3 sm:hidden"></div>
+
+        <!-- Header -->
+        <div class="px-5 pt-4 pb-3 flex items-center justify-between border-b border-slate-100 dark:border-zinc-800">
+          <div class="flex items-center gap-2">
+            <span id="apple-pay-badge" class="hidden inline-flex items-center gap-1 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[11px] font-bold px-2.5 py-1 rounded-full">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.15 1.86-1.02 2.97 1.07.08 2.17-.54 2.84-1.35z"/></svg>
+              Apple Pay Detected
+            </span>
+            <h3 id="quick-add-title" class="text-lg font-bold">Categorize Transaction</h3>
+          </div>
+          <button onclick="closeModal('quick-add-modal')" class="p-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500 hover:text-slate-800 dark:hover:text-white">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Scrollable Body -->
+        <form id="quick-add-form" onsubmit="saveTransaction(event)" class="p-5 overflow-y-auto space-y-5">
+          <!-- Big Tactile Amount Input -->
+          <div class="bg-slate-50 dark:bg-ios-elevatedDark rounded-2xl p-4 text-center border border-slate-200/70 dark:border-zinc-700/70">
+            <label for="tx-amount" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Amount</label>
+            <div class="flex items-center justify-center gap-1">
+              <span id="modal-currency-symbol" class="text-3xl font-bold text-slate-400">₪</span>
+              <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0.00" class="w-44 text-center text-4xl font-extrabold bg-transparent border-none focus:outline-none focus:ring-0 text-slate-900 dark:text-white" />
+            </div>
+          </div>
+
+          <!-- Merchant & Date -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="tx-merchant" class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Merchant / Description</label>
+              <input type="text" id="tx-merchant" required placeholder="e.g., Starbucks, Vanguard, Rent" class="w-full text-sm bg-slate-50 dark:bg-ios-elevatedDark border border-slate-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="tx-date" class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Date</label>
+              <input type="date" id="tx-date" required class="w-full text-sm bg-slate-50 dark:bg-ios-elevatedDark border border-slate-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <!-- Category Selector Pills -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Tap a Category</label>
+              <span id="selected-cat-preview" class="text-xs font-bold text-blue-600 dark:text-blue-400">Select below</span>
+            </div>
+            <input type="hidden" id="tx-category-id" required />
+            
+            <!-- Savings & Wealth Group -->
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1.5">Savings, Investment & Retirement</p>
+            <div id="modal-savings-pills" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
+              <!-- Injected by JS -->
+            </div>
+
+            <!-- Spending Group -->
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Spending & Living</p>
+            <div id="modal-spending-pills" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <!-- Injected by JS -->
+            </div>
+          </div>
+
+          <!-- Optional Note -->
+          <div>
+            <label for="tx-note" class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Note (Optional)</label>
+            <input type="text" id="tx-note" placeholder="Add extra details..." class="w-full text-sm bg-slate-50 dark:bg-ios-elevatedDark border border-slate-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-blue-600/25 transition">
+            Save Transaction
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: EDIT CATEGORY BUDGET / GOAL                                  -->
+  <!-- ===================================================================== -->
+  <div id="edit-budget-modal" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeModal('edit-budget-modal')" class="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+      <div class="pointer-events-auto w-full max-w-md bg-white dark:bg-ios-cardDark rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 p-6 animate-sheet">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-3">
+            <span id="edit-cat-icon" class="text-2xl w-11 h-11 rounded-2xl bg-slate-100 dark:bg-zinc-800 flex items-center justify-center">🍔</span>
+            <div>
+              <h3 id="edit-cat-name" class="text-lg font-bold">Category Name</h3>
+              <p id="edit-cat-type-label" class="text-xs text-slate-500 dark:text-zinc-400">Monthly Spending Limit</p>
+            </div>
+          </div>
+          <button onclick="closeModal('edit-budget-modal')" class="p-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <form onsubmit="saveCategoryBudget(event)" class="space-y-4">
+          <input type="hidden" id="edit-cat-id" />
+          <div>
+            <label id="edit-budget-input-label" for="edit-cat-budget" class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1.5">Monthly Budget Amount</label>
+            <div class="relative">
+              <span id="edit-budget-currency" class="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">₪</span>
+              <input type="number" id="edit-cat-budget" step="1" min="0" required class="w-full text-2xl font-bold bg-slate-50 dark:bg-ios-elevatedDark border border-slate-200 dark:border-zinc-700 rounded-2xl pl-10 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-2">
+            <button type="button" id="delete-custom-cat-btn" onclick="deleteCustomCategory()" class="hidden px-4 py-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-100 transition">
+              Delete Category
+            </button>
+            <button type="button" onclick="filterByCategoryFromModal()" class="px-4 py-3 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-semibold hover:bg-slate-200 transition">
+              View Transactions
+            </button>
+            <button type="submit" class="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md transition">
+              Save Budget
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: ADD CUSTOM CATEGORY                                          -->
+  <!-- ===================================================================== -->
+  <div id="new-category-modal" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeModal('new-category-modal')" class="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+      <div class="pointer-events-auto w-full max-w-md bg-white dark:bg-ios-cardDark rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 p-6 animate-sheet">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold">New Custom Category</h3>
+          <button onclick="closeModal('new-category-modal')" class="p-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <form onsubmit="createCustomCategory(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Category Group</label>
+            <select id="new-cat-group" class="w-full text-sm bg-slate-50 dark:bg-ios-elevatedDark border border-slate-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5">
+              <option value="spending">Spending & Living</option>
+              <option value="savings">Savings, Investment & Future</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Emoji</label>
+              <input type="text" id="new-cat-icon" value="🎯" maxlength="4" required class="w-full text-center text-xl bg-slate-50 dark:bg-ios-elevatedDark border border-slate-200 dark:border-zinc-700 rounded-xl py-2" />
+            </div>
+            <div class="col-span-3">
+              <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Category Name</label>
+              <input type="text" id="new-cat-name" required placeholder="e.g., Pet Care, Crypto, Side Hustle" class="w-full text-sm bg-slate-50 dark:bg-ios-elevatedDark border border-slate-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Monthly Budget / Goal</label>
+            <input type="number" id="new-cat-budget" required min="0" step="1" placeholder="500" class="w-full text-sm bg-slate-50 dark:bg-ios-elevatedDark border border-slate-200 dark:border-zinc-700 rounded-xl px-3.5 py-2.5" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md transition">
+            Create Category
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: APPLE PAY AUTOMATION SETUP GUIDE                             -->
+  <!-- ===================================================================== -->
+  <div id="apple-pay-modal" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeModal('apple-pay-modal')" class="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade"></div>
+    <div class="absolute bottom-0 left-0 right-0 sm:inset-0 sm:flex sm:items-center sm:justify-center pointer-events-none">
+      <div class="pointer-events-auto w-full sm:max-w-lg bg-white dark:bg-ios-cardDark rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200 dark:border-zinc-800 max-h-[90vh] flex flex-col animate-sheet safe-bottom">
+        <div class="px-5 pt-5 pb-3 flex items-center justify-between border-b border-slate-100 dark:border-zinc-800">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.15 1.86-1.02 2.97 1.07.08 2.17-.54 2.84-1.35z"/></svg>
+            </span>
+            <h3 class="text-lg font-bold">Connect Apple Pay (Free)</h3>
+          </div>
+          <button onclick="closeModal('apple-pay-modal')" class="p-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-4 text-sm text-slate-600 dark:text-zinc-300">
+          <p class="text-xs leading-relaxed bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 p-3.5 rounded-2xl border border-blue-200/70 dark:border-blue-800/50">
+            <strong>How it works:</strong> Whenever you tap your iPhone to pay with Apple Pay, Apple's built-in <strong>Shortcuts</strong> app automatically opens this app with the exact <strong>Amount</strong> and <strong>Store Name</strong> pre-filled so you can categorize it in 1 tap.
+          </p>
+
+          <!-- Copyable URL Template -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Your Automation URL Template</label>
+            <div class="flex items-center gap-2 bg-slate-100 dark:bg-ios-elevatedDark p-2.5 rounded-xl border border-slate-200 dark:border-zinc-700">
+              <input type="text" id="shortcut-url-template" readonly class="w-full bg-transparent text-xs font-mono text-slate-800 dark:text-zinc-200 focus:outline-none" />
+              <button onclick="copyShortcutUrl()" class="shrink-0 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 active:scale-95 transition">
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <!-- 5 Clear Steps -->
+          <ol class="space-y-3 text-xs sm:text-sm">
+            <li class="flex gap-3">
+              <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <div><strong>Add to Home Screen:</strong> Host this file on GitHub Pages / Netlify / Vercel (free), open it in Safari on your iPhone, tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>.</div>
+            </li>
+            <li class="flex gap-3">
+              <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <div><strong>Open Apple Shortcuts:</strong> Go to the <strong>Automation</strong> tab at the bottom &rarr; tap <strong>+</strong> &rarr; choose <strong>Transaction</strong>.</div>
+            </li>
+            <li class="flex gap-3">
+              <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <div><strong>Configure Trigger:</strong> Select your Apple Wallet cards, choose <strong>Run Immediately</strong>, and tap Next.</div>
+            </li>
+            <li class="flex gap-3">
+              <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">4</span>
+              <div><strong>Add "URL" & "Open URLs" Actions:</strong> Paste the template above. Replace <code>AMOUNT_VAR</code> with the <em>Shortcut Input &rarr; Amount</em> variable, and <code>MERCHANT_VAR</code> with <em>Shortcut Input &rarr; Merchant</em>.</div>
+            </li>
+            <li class="flex gap-3">
+              <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">5</span>
+              <div><strong>Done!</strong> Every Apple Pay tap will immediately pop up the Quick Categorize screen on your phone.</div>
+            </li>
+          </ol>
+
+          <button onclick="closeModal('apple-pay-modal'); triggerSimulatedApplePay();" class="w-full py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-xs sm:text-sm transition">
+            Test Pop-Up Screen Now (Simulated Apple Pay)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: SETTINGS, CURRENCY CONVERSION & DATA BACKUP                  -->
+  <!-- ===================================================================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeModal('settings-modal')" class="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+      <div class="pointer-events-auto w-full max-w-md bg-white dark:bg-ios-cardDark rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 p-6 animate-sheet space-y-5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold">Settings & Data</h3>
+          <button onclick="closeModal('settings-modal')" class="p-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <!-- Currency Conversion Toggle -->
+        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-ios-elevatedDark border border-slate-200/70 dark:border-zinc-700/70">
+          <div class="pr-3">
+            <p class="text-sm font-semibold">Auto-Convert Amounts on Currency Switch</p>
+            <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">When off, switching currencies only changes the symbol without altering your numbers.</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="convert-currency-toggle" onchange="toggleCurrencyConversion()" class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-zinc-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+          </label>
+        </div>
+
+        <!-- Export Buttons -->
+        <div class="space-y-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Export Your Data</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="exportData('csv')" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-ios-elevatedDark hover:bg-slate-200 dark:hover:bg-zinc-700 text-xs font-semibold transition">
+              Export CSV (Excel)
+            </button>
+            <button onclick="exportData('json')" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-ios-elevatedDark hover:bg-slate-200 dark:hover:bg-zinc-700 text-xs font-semibold transition">
+              Export JSON Backup
+            </button>
+          </div>
+        </div>
+
+        <!-- Reset / Sample Data -->
+        <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-zinc-800">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Reset Options</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="loadSampleData()" class="py-2.5 px-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 text-xs font-semibold hover:bg-blue-100 transition">
+              Load Sample Data
+            </button>
+            <button onclick="clearAllTransactions()" class="py-2.5 px-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-100 transition">
+              Clear All Transactions
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    // 1. CURRENCIES CONFIGURATION (Approximate USD-based rates for optional conversion)
+    const CURRENCIES = [
+      { code: 'ILS', symbol: '₪', name: 'Israeli Shekel', rateToUSD: 0.27 },
+      { code: 'USD', symbol: '$', name: 'US Dollar', rateToUSD: 1.00 },
+      { code: 'EUR', symbol: '€', name: 'Euro', rateToUSD: 1.08 },
+      { code: 'GBP', symbol: '£', name: 'British Pound', rateToUSD: 1.27 },
+      { code: 'JPY', symbol: '¥', name: 'Japanese Yen', rateToUSD: 0.0067 },
+      { code: 'CAD', symbol: 'CA$', name: 'Canadian Dollar', rateToUSD: 0.73 },
+      { code: 'AUD', symbol: 'A$', name: 'Australian Dollar', rateToUSD: 0.65 },
+      { code: 'CHF', symbol: 'CHF', name: 'Swiss Franc', rateToUSD: 1.13 },
+      { code: 'INR', symbol: '₹', name: 'Indian Rupee', rateToUSD: 0.012 }
+    ];
+
+    // 2. DEFAULT COMPREHENSIVE CATEGORIES (14 Spending + 3 Savings/Investment/Retirement)
+    const DEFAULT_CATEGORIES = [
+      // Savings, Investment & Future Group
+      { id: 'savings_fund', name: 'Savings & Emergency Fund', icon: '🏦', group: 'savings', budget: 1500, color: '#10B981', isDefault: true },
+      { id: 'investments', name: 'Investments (Stocks / ETFs)', icon: '📈', group: 'savings', budget: 1200, color: '#059669', isDefault: true },
+      { id: 'retirement', name: 'Retirement & Pension', icon: '🛡️', group: 'savings', budget: 1000, color: '#14B8A6', isDefault: true },
+
+      // Spending & Living Group
+      { id: 'housing', name: 'Housing & Rent', icon: '🏠', group: 'spending', budget: 4500, color: '#3B82F6', isDefault: true },
+      { id: 'groceries', name: 'Groceries', icon: '🛒', group: 'spending', budget: 1400, color: '#6366F1', isDefault: true },
+      { id: 'dining', name: 'Food & Dining', icon: '🍽️', group: 'spending', budget: 800, color: '#F59E0B', isDefault: true },
+      { id: 'coffee', name: 'Coffee & Snacks', icon: '☕', group: 'spending', budget: 250, color: '#D97706', isDefault: true },
+      { id: 'transport', name: 'Transport & Fuel', icon: '⛽', group: 'spending', budget: 600, color: '#0EA5E9', isDefault: true },
+      { id: 'utilities', name: 'Utilities & Bills', icon: '⚡', group: 'spending', budget: 550, color: '#8B5CF6', isDefault: true },
+      { id: 'shopping', name: 'Shopping & Clothing', icon: '🛍️', group: 'spending', budget: 700, color: '#EC4899', isDefault: true },
+      { id: 'health', name: 'Health & Fitness', icon: '💪', group: 'spending', budget: 400, color: '#F43F5E', isDefault: true },
+      { id: 'entertainment', name: 'Entertainment & Subscriptions', icon: '🎬', group: 'spending', budget: 300, color: '#A855F7', isDefault: true },
+      { id: 'travel', name: 'Travel & Leisure', icon: '✈️', group: 'spending', budget: 600, color: '#06B6D4', isDefault: true },
+      { id: 'personal', name: 'Personal Care', icon: '🧴', group: 'spending', budget: 250, color: '#FB7185', isDefault: true },
+      { id: 'education', name: 'Education & Books', icon: '📚', group: 'spending', budget: 200, color: '#4F46E5', isDefault: true },
+      { id: 'gifts', name: 'Gifts & Donations', icon: '🎁', group: 'spending', budget: 200, color: '#E11D48', isDefault: true },
+      { id: 'misc', name: 'Miscellaneous', icon: '📦', group: 'spending', budget: 300, color: '#64748B', isDefault: true }
+    ];
+
+    // 3. APPLICATION STATE
+    const STORAGE_KEY = 'wallethub_ios_state_v1';
+    let state = {
+      currencyCode: 'ILS',
+      convertOnSwitch: false,
+      theme: 'light',
+      activeTab: 'all',
+      selectedMonth: new Date().toISOString().slice(0, 7), // YYYY-MM
+      categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+      transactions: []
+    };
+
+    // 4. INITIALIZATION
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme(state.theme);
+      populateCurrencySelector();
+      setupMonthPicker();
+      setupShortcutUrlDisplay();
+      renderAll();
+      checkUrlParametersForApplePay();
+    });
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+          if (!state.categories || state.categories.length === 0) {
+            state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+          }
+        } else {
+          // Seed initial realistic sample transactions for current month on first visit
+          seedInitialSampleTransactions();
+        }
+      } catch (e) {
+        console.error('Failed to load state:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Storage quota exceeded. Consider exporting a backup.', 'error');
+      }
+    }
+
+    function seedInitialSampleTransactions() {
+      const today = new Date().toISOString().slice(0, 10);
+      const ym = state.selectedMonth;
+      state.transactions = [
+        { id: 'tx_1', amount: 1200, merchant: 'Vanguard S&P 500 ETF', categoryId: 'investments', date: `${ym}-02`, note: 'Auto monthly deposit', source: 'manual' },
+        { id: 'tx_2', amount: 1000, merchant: 'High-Yield Savings', categoryId: 'savings_fund', date: `${ym}-02`, note: 'Emergency fund transfer', source: 'manual' },
+        { id: 'tx_3', amount: 850, merchant: 'Pension Fund Contribution', categoryId: 'retirement', date: `${ym}-03`, note: 'Monthly retirement allocation', source: 'manual' },
+        { id: 'tx_4', amount: 340, merchant: 'Supermarket Fresh', categoryId: 'groceries', date: today, note: 'Weekly groceries', source: 'apple_pay' },
+        { id: 'tx_5', amount: 24, merchant: 'Aroma Espresso Bar', categoryId: 'coffee', date: today, note: 'Iced Americano', source: 'apple_pay' },
+        { id: 'tx_6', amount: 145, merchant: 'Bistro Tel Aviv', categoryId: 'dining', date: today, note: 'Dinner with friends', source: 'apple_pay' }
+      ];
+      saveState();
+    }
+
+    // 5. CURRENCY & FORMATTING HELPERS
+    function getActiveCurrency() {
+      return CURRENCIES.find(c => c.code === state.currencyCode) || CURRENCIES[0];
+    }
+
+    function formatMoney(amount) {
+      const curr = getActiveCurrency();
+      const num = Number(amount) || 0;
+      const decimals = curr.code === 'JPY' ? 0 : (num % 1 === 0 ? 0 : 2);
+      return `${curr.symbol}${num.toLocaleString(undefined, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      })}`;
+    }
+
+    function populateCurrencySelector() {
+      const select = document.getElementById('currency-select');
+      select.innerHTML = CURRENCIES.map(c =>
+        `<option value="${c.code}" ${c.code === state.currencyCode ? 'selected' : ''}>${c.symbol} ${c.code}</option>`
+      ).join('');
+
+      select.addEventListener('change', (e) => {
+        const oldCurr = getActiveCurrency();
+        const newCode = e.target.value;
+        const newCurr = CURRENCIES.find(c => c.code === newCode);
+
+        if (state.convertOnSwitch && oldCurr && newCurr && oldCurr.code !== newCurr.code) {
+          const factor = oldCurr.rateToUSD / newCurr.rateToUSD;
+          state.categories.forEach(cat => {
+            cat.budget = Math.round(cat.budget * factor);
+          });
+          state.transactions.forEach(tx => {
+            tx.amount = Number((tx.amount * factor).toFixed(newCurr.code === 'JPY' ? 0 : 2));
+          });
+          showToast(`Converted all values from ${oldCurr.code} to ${newCurr.code}`);
+        } else {
+          showToast(`Switched currency to ${newCurr.symbol} ${newCurr.code}`);
+        }
+
+        state.currencyCode = newCode;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('convert-currency-toggle').checked = state.convertOnSwitch;
+    }
+
+    function toggleCurrencyConversion() {
+      state.convertOnSwitch = document.getElementById('convert-currency-toggle').checked;
+      saveState();
+      showToast(state.convertOnSwitch ? 'Auto-conversion enabled' : 'Symbol-only switch enabled');
+    }
+
+    // 6. APPLE PAY URL PARAMETER PARSER
+    function checkUrlParametersForApplePay() {
+      const urlParams = new URLSearchParams(window.location.search);
+      // Also check hash params just in case
+      const hashQuery = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : '';
+      const hashParams = new URLSearchParams(hashQuery);
+
+      const rawAmount = urlParams.get('amount') || urlParams.get('price') || hashParams.get('amount') || hashParams.get('price');
+      const rawMerchant = urlParams.get('merchant') || urlParams.get('store') || urlParams.get('name') || hashParams.get('merchant');
+      const action = urlParams.get('action') || hashParams.get('action');
+
+      if (rawAmount || rawMerchant || action === 'add') {
+        // Clean numeric value if Apple Pay passes currency symbols like "$14.50" or "₪45.00"
+        const cleanedAmount = rawAmount ? parseFloat(rawAmount.replace(/[^0-9.-]+/g, '')) : '';
+        const cleanedMerchant = rawMerchant ? decodeURIComponent(rawMerchant).trim() : '';
+
+        openQuickAddModal({
+          amount: !isNaN(cleanedAmount) && cleanedAmount > 0 ? cleanedAmount : '',
+          merchant: cleanedMerchant,
+          isApplePay: true
+        });
+
+        // Clean URL bar without reloading page so refreshing won't re-trigger modal
+        if (window.history && window.history.replaceState) {
+          const cleanUrl = window.location.protocol + '//' + window.location.host + window.location.pathname;
+          window.history.replaceState({}, document.title, cleanUrl);
+        }
+      }
+    }
+
+    function triggerSimulatedApplePay() {
+      const sampleMerchants = ['Starbucks Coffee', 'Whole Foods Market', 'Shell Gas Station', 'Apple Store', 'Trader Joe’s', 'Uber Ride'];
+      const randomMerchant = sampleMerchants[Math.floor(Math.random() * sampleMerchants.length)];
+      const randomAmount = (Math.random() * 85 + 8).toFixed(2);
+      openQuickAddModal({
+        amount: randomAmount,
+        merchant: randomMerchant,
+        isApplePay: true
+      });
+    }
+
+    function setupShortcutUrlDisplay() {
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      const template = `${baseUrl}?amount=AMOUNT_VAR&merchant=MERCHANT_VAR&action=add`;
+      document.getElementById('shortcut-url-template').value = template;
+    }
+
+    function copyShortcutUrl() {
+      const input = document.getElementById('shortcut-url-template');
+      input.select();
+      input.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Automation URL copied to clipboard!');
+      } catch (err) {
+        showToast('Please copy the URL manually.', 'error');
+      }
+    }
+
+    // 7. RENDERING DASHBOARD & SECTIONS
+    function setupMonthPicker() {
+      const picker = document.getElementById('month-picker');
+      picker.value = state.selectedMonth;
+      picker.addEventListener('change', (e) => {
+        if (e.target.value) {
+          state.selectedMonth = e.target.value;
+          saveState();
+          renderAll();
+        }
+      });
+    }
+
+    function renderAll() {
+      const monthTxs = getMonthTransactions();
+      renderHeroSummary(monthTxs);
+      renderCategoryCards(monthTxs);
+      renderTransactionFilterOptions();
+      renderTransactions();
+    }
+
+    function getMonthTransactions() {
+      return state.transactions.filter(tx => tx.date && tx.date.startsWith(state.selectedMonth));
+    }
+
+    function renderHeroSummary(monthTxs) {
+      const spendingCats = state.categories.filter(c => c.group === 'spending');
+      const savingsCats = state.categories.filter(c => c.group === 'savings');
+
+      const totalSpendingBudget = spendingCats.reduce((sum, c) => sum + (Number(c.budget) || 0), 0);
+      const totalSavingsGoal = savingsCats.reduce((sum, c) => sum + (Number(c.budget) || 0), 0);
+
+      let totalSpent = 0;
+      let totalSaved = 0;
+
+      monthTxs.forEach(tx => {
+        const cat = state.categories.find(c => c.id === tx.categoryId);
+        if (cat && cat.group === 'savings') {
+          totalSaved += Number(tx.amount) || 0;
+        } else {
+          totalSpent += Number(tx.amount) || 0;
+        }
+      });
+
+      document.getElementById('hero-spent').textContent = formatMoney(totalSpent);
+      document.getElementById('hero-budget').textContent = formatMoney(totalSpendingBudget);
+      document.getElementById('hero-saved').textContent = formatMoney(totalSaved);
+      document.getElementById('hero-savings-goal').textContent = formatMoney(totalSavingsGoal);
+
+      const remaining = totalSpendingBudget - totalSpent;
+      const pct = totalSpendingBudget > 0 ? Math.round((totalSpent / totalSpendingBudget) * 100) : 0;
+
+      const remLabel = document.getElementById('hero-remaining-label');
+      if (remaining >= 0) {
+        remLabel.textContent = `Remaining to spend: ${formatMoney(remaining)}`;
+        remLabel.className = 'text-slate-300';
+      } else {
+        remLabel.textContent = `Over budget by ${formatMoney(Math.abs(remaining))}`;
+        remLabel.className = 'text-red-400 font-semibold';
+      }
+
+      document.getElementById('hero-percent-label').textContent = `${pct}%`;
+
+      const bar = document.getElementById('hero-progress-bar');
+      bar.style.width = `${Math.min(pct, 100)}%`;
+      if (pct >= 100) {
+        bar.className = 'h-full rounded-full bg-gradient-to-r from-red-500 to-rose-500 transition-all duration-500';
+      } else if (pct >= 80) {
+        bar.className = 'h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-500';
+      } else {
+        bar.className = 'h-full rounded-full bg-gradient-to-r from-blue-400 to-indigo-400 transition-all duration-500';
+      }
+
+      // Stacked Distribution Bar (Top categories + Savings)
+      const totalOutflow = totalSpent + totalSaved;
+      const savingsRate = totalOutflow > 0 ? Math.round((totalSaved / totalOutflow) * 100) : 0;
+      document.getElementById('savings-rate-badge').textContent = `${savingsRate}% Wealth Rate`;
+
+      const stackedBar = document.getElementById('stacked-bar');
+      const stackedLegend = document.getElementById('stacked-legend');
+
+      if (totalOutflow === 0) {
+        stackedBar.innerHTML = `<div class="w-full h-full bg-white/10"></div>`;
+        stackedLegend.innerHTML = `<span>Log a transaction or savings contribution to see your breakdown.</span>`;
+        return;
+      }
+
+      // Compute totals per category
+      const catTotals = state.categories.map(cat => {
+        const amt = monthTxs
+          .filter(t => t.categoryId === cat.id)
+          .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        return { ...cat, amt };
+      }).filter(c => c.amt > 0).sort((a, b) => b.amt - a.amt);
+
+      stackedBar.innerHTML = catTotals.map(c => {
+        const widthPct = (c.amt / totalOutflow) * 100;
+        return `<div style="width: ${widthPct}%; background-color: ${c.color};" title="${c.name}: ${formatMoney(c.amt)}" class="h-full first:rounded-l-full last:rounded-r-full transition-all duration-500"></div>`;
+      }).join('');
+
+      stackedLegend.innerHTML = catTotals.slice(0, 5).map(c => {
+        const share = Math.round((c.amt / totalOutflow) * 100);
+        return `
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full" style="background-color: ${c.color}"></span>
+            <span>${c.name} (${share}%)</span>
+          </span>
+        `;
+      }).join('');
+    }
+
+    function renderCategoryCards(monthTxs) {
+      const savingsGrid = document.getElementById('savings-grid');
+      const spendingGrid = document.getElementById('spending-grid');
+
+      const savingsCats = state.categories.filter(c => c.group === 'savings');
+      const spendingCats = state.categories.filter(c => c.group === 'spending');
+
+      savingsGrid.innerHTML = savingsCats.map(cat => buildCategoryCardHTML(cat, monthTxs, true)).join('');
+      spendingGrid.innerHTML = spendingCats.map(cat => buildCategoryCardHTML(cat, monthTxs, false)).join('');
+    }
+
+    function buildCategoryCardHTML(cat, monthTxs, isSavings) {
+      const used = monthTxs
+        .filter(t => t.categoryId === cat.id)
+        .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+
+      const budget = Number(cat.budget) || 0;
+      const pct = budget > 0 ? Math.round((used / budget) * 100) : (used > 0 ? 100 : 0);
+      const clampedPct = Math.min(pct, 100);
+
+      let barColorClass = 'bg-blue-500';
+      let statusText = '';
+      let statusColorClass = 'text-slate-500 dark:text-zinc-400';
+
+      if (isSavings) {
+        barColorClass = pct >= 100 ? 'bg-emerald-500' : 'bg-teal-500';
+        if (pct >= 100) {
+          statusText = `Goal reached! (+${formatMoney(used - budget)})`;
+          statusColorClass = 'text-emerald-600 dark:text-emerald-400 font-semibold';
+        } else {
+          statusText = `${formatMoney(Math.max(budget - used, 0))} to goal`;
+        }
+      } else {
+        if (pct >= 100) {
+          barColorClass = 'bg-red-500';
+          statusText = `Over by ${formatMoney(used - budget)}`;
+          statusColorClass = 'text-red-600 dark:text-red-400 font-semibold';
+        } else if (pct >= 80) {
+          barColorClass = 'bg-amber-500';
+          statusText = `${formatMoney(budget - used)} left`;
+          statusColorClass = 'text-amber-600 dark:text-amber-400 font-semibold';
+        } else {
+          barColorClass = 'bg-blue-500';
+          statusText = `${formatMoney(Math.max(budget - used, 0))} left`;
+        }
+      }
+
+      return `
+        <div onclick="openEditBudgetModal('${cat.id}')" class="group cursor-pointer bg-white dark:bg-ios-cardDark hover:bg-slate-50/90 dark:hover:bg-ios-elevatedDark/80 rounded-2xl p-4 border border-slate-200/70 dark:border-zinc-800/80 shadow-sm transition active:scale-[0.99]">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0" style="background-color: ${cat.color}18;">
+                ${cat.icon}
+              </div>
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">${cat.name}</h3>
+                <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  <span class="font-semibold text-slate-800 dark:text-zinc-200">${formatMoney(used)}</span> / ${formatMoney(budget)}
+                </p>
+              </div>
+            </div>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 shrink-0">
+              ${pct}%
+            </span>
+          </div>
+
+          <div class="mt-3">
+            <div class="w-full h-2 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+              <div class="h-full rounded-full ${barColorClass} transition-all duration-500" style="width: ${clampedPct}%"></div>
+            </div>
+            <div class="flex justify-between items-center mt-1.5 text-[11px]">
+              <span class="${statusColorClass}">${statusText}</span>
+              <span class="text-slate-400 opacity-0 group-hover:opacity-100 transition">Edit</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTransactionFilterOptions() {
+      const select = document.getElementById('tx-filter-cat');
+      const currentVal = select.value;
+      select.innerHTML = `<option value="all">All Categories</option>` +
+        state.categories.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+      select.value = currentVal || 'all';
+    }
+
+    function renderTransactions() {
+      const listEl = document.getElementById('transactions-list');
+      const searchQuery = document.getElementById('tx-search').value.toLowerCase().trim();
+      const filterCat = document.getElementById('tx-filter-cat').value;
+
+      let txs = getMonthTransactions().slice().sort((a, b) => {
+        if (b.date !== a.date) return b.date.localeCompare(a.date);
+        return b.id.localeCompare(a.id);
+      });
+
+      if (filterCat !== 'all') {
+        txs = txs.filter(t => t.categoryId === filterCat);
+      }
+
+      if (searchQuery) {
+        txs = txs.filter(t =>
+          (t.merchant && t.merchant.toLowerCase().includes(searchQuery)) ||
+          (t.note && t.note.toLowerCase().includes(searchQuery))
+        );
+      }
+
+      if (txs.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-8 text-center text-slate-400 dark:text-zinc-500">
+            <p class="text-sm font-semibold">No transactions found for this view</p>
+            <p class="text-xs mt-1">Tap "+ Log Transaction" below or pay with Apple Pay to add one.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = txs.map(tx => {
+        const cat = state.categories.find(c => c.id === tx.categoryId) || { name: 'Uncategorized', icon: '❓', group: 'spending', color: '#64748B' };
+        const isSavings = cat.group === 'savings';
+        const appleBadge = tx.source === 'apple_pay'
+          ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-900 dark:bg-zinc-700 text-white"> Pay</span>`
+          : '';
+
+        return `
+          <div class="p-3.5 sm:px-5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-zinc-800/40 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg shrink-0" style="background-color: ${cat.color}18;">
+                ${cat.icon}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <p class="text-sm font-bold truncate">${escapeHtml(tx.merchant)}</p>
+                  ${appleBadge}
+                </div>
+                <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  <span class="truncate">${cat.name}</span>
+                  <span>•</span>
+                  <span class="shrink-0">${formatShortDate(tx.date)}</span>
+                </div>
+                ${tx.note ? `<p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(tx.note)}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="text-sm sm:text-base font-extrabold ${isSavings ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">
+                ${isSavings ? '+' : '-'}${formatMoney(tx.amount)}
+              </span>
+              <button onclick="deleteTransaction('${tx.id}')" title="Delete Transaction" class="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 8. QUICK ADD / APPLE PAY CATEGORIZATION MODAL LOGIC
+    function openQuickAddModal(prefill = {}) {
+      const curr = getActiveCurrency();
+      document.getElementById('modal-currency-symbol').textContent = curr.symbol;
+      document.getElementById('tx-amount').value = prefill.amount || '';
+      document.getElementById('tx-merchant').value = prefill.merchant || '';
+      document.getElementById('tx-note').value = '';
+      document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10);
+
+      const appleBadge = document.getElementById('apple-pay-badge');
+      const modalTitle = document.getElementById('quick-add-title');
+      if (prefill.isApplePay) {
+        appleBadge.classList.remove('hidden');
+        modalTitle.textContent = 'Categorize Payment';
+      } else {
+        appleBadge.classList.add('hidden');
+        modalTitle.textContent = 'Log Transaction';
+      }
+
+      // Smart category auto-suggestion based on merchant name
+      const suggestedCatId = guessCategoryFromMerchant(prefill.merchant || '');
+      renderModalCategoryPills(suggestedCatId);
+
+      openModal('quick-add-modal');
+      setTimeout(() => {
+        if (!prefill.amount) {
+          document.getElementById('tx-amount').focus();
+        } else if (!prefill.merchant) {
+          document.getElementById('tx-merchant').focus();
+        }
+      }, 150);
+    }
+
+    function guessCategoryFromMerchant(merchant) {
+      const m = merchant.toLowerCase();
+      if (!m) return 'dining';
+      if (m.includes('starbucks') || m.includes('coffee') || m.includes('cafe') || m.includes('aroma')) return 'coffee';
+      if (m.includes('whole foods') || m.includes('trader') || m.includes('super') || m.includes('market') || m.includes('grocery')) return 'groceries';
+      if (m.includes('shell') || m.includes('uber') || m.includes('lyft') || m.includes('gas') || m.includes('fuel') || m.includes('train')) return 'transport';
+      if (m.includes('vanguard') || m.includes('fidelity') || m.includes('etf') || m.includes('stock') || m.includes('invest')) return 'investments';
+      if (m.includes('pension') || m.includes('401k') || m.includes('ira') || m.includes('retire')) return 'retirement';
+      if (m.includes('saving') || m.includes('vault')) return 'savings_fund';
+      if (m.includes('netflix') || m.includes('spotify') || m.includes('cinema') || m.includes('apple.com')) return 'entertainment';
+      if (m.includes('gym') || m.includes('pharmacy') || m.includes('fitness')) return 'health';
+      if (m.includes('zara') || m.includes('nike') || m.includes('amazon') || m.includes('store')) return 'shopping';
+      return 'dining';
+    }
+
+    function renderModalCategoryPills(selectedId) {
+      const savingsContainer = document.getElementById('modal-savings-pills');
+      const spendingContainer = document.getElementById('modal-spending-pills');
+
+      const buildPill = (cat) => {
+        const isSelected = cat.id === selectedId;
+        const activeClasses = isSelected
+          ? 'bg-blue-600 text-white border-blue-600 shadow-sm ring-2 ring-blue-500/30'
+          : 'bg-slate-50 dark:bg-ios-elevatedDark text-slate-700 dark:text-zinc-200 border-slate-200/80 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-700';
+
+        return `
+          <button type="button" onclick="selectModalCategory('${cat.id}')" class="flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition active:scale-95 ${activeClasses}">
+            <span class="text-base shrink-0">${cat.icon}</span>
+            <span class="truncate">${cat.name}</span>
+          </button>
+        `;
+      };
+
+      savingsContainer.innerHTML = state.categories.filter(c => c.group === 'savings').map(buildPill).join('');
+      spendingContainer.innerHTML = state.categories.filter(c => c.group === 'spending').map(buildPill).join('');
+
+      selectModalCategory(selectedId);
+    }
+
+    function selectModalCategory(catId) {
+      document.getElementById('tx-category-id').value = catId;
+      const cat = state.categories.find(c => c.id === catId);
+      if (cat) {
+        document.getElementById('selected-cat-preview').textContent = `${cat.icon} ${cat.name}`;
+      }
+      // Update pill highlights without re-rendering full DOM unnecessarily
+      const allPills = document.querySelectorAll('#modal-savings-pills button, #modal-spending-pills button');
+      allPills.forEach(btn => {
+        const isMatch = btn.getAttribute('onclick').includes(`'${catId}'`);
+        if (isMatch) {
+          btn.className = 'flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition active:scale-95 bg-blue-600 text-white border-blue-600 shadow-sm ring-2 ring-blue-500/30';
+        } else {
+          btn.className = 'flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition active:scale-95 bg-slate-50 dark:bg-ios-elevatedDark text-slate-700 dark:text-zinc-200 border-slate-200/80 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-700';
+        }
+      });
+    }
+
+    function saveTransaction(e) {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      const merchant = document.getElementById('tx-merchant').value.trim();
+      const date = document.getElementById('tx-date').value;
+      const categoryId = document.getElementById('tx-category-id').value;
+      const note = document.getElementById('tx-note').value.trim();
+      const isApplePay = !document.getElementById('apple-pay-badge').classList.contains('hidden');
+
+      if (!amount || amount <= 0 || !merchant || !categoryId) {
+        showToast('Please enter an amount, merchant, and category.', 'error');
+        return;
+      }
+
+      const newTx = {
+        id: 'tx_' + Date.now(),
+        amount,
+        merchant,
+        date,
+        categoryId,
+        note,
+        source: isApplePay ? 'apple_pay' : 'manual'
+      };
+
+      state.transactions.unshift(newTx);
+      // Automatically switch view month to the logged transaction's month
+      state.selectedMonth = date.slice(0, 7);
+      document.getElementById('month-picker').value = state.selectedMonth;
+
+      saveState();
+      renderAll();
+      closeModal('quick-add-modal');
+
+      const cat = state.categories.find(c => c.id === categoryId);
+      showToast(`Saved ${formatMoney(amount)} to ${cat ? cat.name : 'Category'}!`);
+    }
+
+    function deleteTransaction(txId) {
+      state.transactions = state.transactions.filter(t => t.id !== txId);
+      saveState();
+      renderAll();
+      showToast('Transaction deleted');
+    }
+
+    // 9. EDIT BUDGET / CUSTOM CATEGORY LOGIC
+    function openEditBudgetModal(catId) {
+      const cat = state.categories.find(c => c.id === catId);
+      if (!cat) return;
+
+      const curr = getActiveCurrency();
+      document.getElementById('edit-cat-id').value = cat.id;
+      document.getElementById('edit-cat-icon').textContent = cat.icon;
+      document.getElementById('edit-cat-name').textContent = cat.name;
+      document.getElementById('edit-budget-currency').textContent = curr.symbol;
+      document.getElementById('edit-cat-budget').value = cat.budget;
+
+      const isSavings = cat.group === 'savings';
+      document.getElementById('edit-cat-type-label').textContent = isSavings ? 'Monthly Savings / Wealth Goal' : 'Monthly Spending Limit';
+      document.getElementById('edit-budget-input-label').textContent = isSavings ? 'Monthly Target Contribution' : 'Monthly Budget Limit';
+
+      const delBtn = document.getElementById('delete-custom-cat-btn');
+      if (!cat.isDefault) {
+        delBtn.classList.remove('hidden');
+      } else {
+        delBtn.classList.add('hidden');
+      }
+
+      openModal('edit-budget-modal');
+    }
+
+    function saveCategoryBudget(e) {
+      e.preventDefault();
+      const catId = document.getElementById('edit-cat-id').value;
+      const newBudget = parseFloat(document.getElementById('edit-cat-budget').value);
+
+      const cat = state.categories.find(c => c.id === catId);
+      if (cat && !isNaN(newBudget) && newBudget >= 0) {
+        cat.budget = newBudget;
+        saveState();
+        renderAll();
+        closeModal('edit-budget-modal');
+        showToast(`Updated ${cat.name} budget to ${formatMoney(newBudget)}`);
+      }
+    }
+
+    function filterByCategoryFromModal() {
+      const catId = document.getElementById('edit-cat-id').value;
+      closeModal('edit-budget-modal');
+      const filterSelect = document.getElementById('tx-filter-cat');
+      filterSelect.value = catId;
+      renderTransactions();
+      document.getElementById('transactions-list').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function createCustomCategory(e) {
+      e.preventDefault();
+      const group = document.getElementById('new-cat-group').value;
+      const icon = document.getElementById('new-cat-icon').value.trim() || '✨';
+      const name = document.getElementById('new-cat-name').value.trim();
+      const budget = parseFloat(document.getElementById('new-cat-budget').value) || 0;
+
+      if (!name) return;
+
+      const colors = ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B', '#EC4899', '#14B8A6'];
+      const randomColor = colors[Math.floor(Math.random() * colors.length)];
+
+      state.categories.push({
+        id: 'custom_' + Date.now(),
+        name,
+        icon,
+        group,
+        budget,
+        color: randomColor,
+        isDefault: false
+      });
+
+      saveState();
+      renderAll();
+      closeModal('new-category-modal');
+      document.getElementById('new-cat-name').value = '';
+      showToast(`Added "${name}" category!`);
+    }
+
+    function deleteCustomCategory() {
+      const catId = document.getElementById('edit-cat-id').value;
+      state.categories = state.categories.filter(c => c.id !== catId);
+      saveState();
+      renderAll();
+      closeModal('edit-budget-modal');
+      showToast('Custom category removed');
+    }
+
+    // 10. TABS, THEME, EXPORT & RESET UTILITIES
+    function setActiveTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = 'tab-btn py-2 px-3 rounded-xl text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition';
+      });
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      activeBtn.className = 'tab-btn py-2 px-3 rounded-xl bg-white dark:bg-ios-elevatedDark text-slate-900 dark:text-white shadow-sm transition';
+
+      const savingsSec = document.getElementById('section-savings');
+      const spendingSec = document.getElementById('section-spending');
+
+      if (tab === 'all') {
+        savingsSec.classList.remove('hidden');
+        spendingSec.classList.remove('hidden');
+      } else if (tab === 'savings') {
+        savingsSec.classList.remove('hidden');
+        spendingSec.classList.add('hidden');
+      } else if (tab === 'spending') {
+        savingsSec.classList.add('hidden');
+        spendingSec.classList.remove('hidden');
+      }
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(state.theme);
+      saveState();
+    }
+
+    function applyTheme(theme) {
+      const html = document.documentElement;
+      if (theme === 'dark') {
+        html.classList.add('dark');
+      } else {
+        html.classList.remove('dark');
+      }
+    }
+
+    function exportData(format) {
+      const curr = getActiveCurrency();
+      let content = '';
+      let mime = '';
+      let filename = `wallethub-export-${state.selectedMonth}.${format}`;
+
+      if (format === 'json') {
+        content = JSON.stringify(state, null, 2);
+        mime = 'application/json';
+      } else {
+        const headers = ['Date', 'Merchant', 'Category', 'Group', `Amount (${curr.code})`, 'Source', 'Note'];
+        const rows = state.transactions.map(tx => {
+          const cat = state.categories.find(c => c.id === tx.categoryId) || { name: 'Unknown', group: 'spending' };
+          return [
+            tx.date,
+            `"${(tx.merchant || '').replace(/"/g, '""')}"`,
+            `"${cat.name}"`,
+            cat.group,
+            tx.amount,
+            tx.source || 'manual',
+            `"${(tx.note || '').replace(/"/g, '""')}"`
+          ].join(',');
+        });
+        content = [headers.join(','), ...rows].join('\n');
+        mime = 'text/csv';
+      }
+
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filename}`);
+    }
+
+    function loadSampleData() {
+      state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+      seedInitialSampleTransactions();
+      renderAll();
+      closeModal('settings-modal');
+      showToast('Sample budgets & transactions loaded!');
+    }
+
+    function clearAllTransactions() {
+      state.transactions = [];
+      saveState();
+      renderAll();
+      closeModal('settings-modal');
+      showToast('All transactions cleared');
+    }
+
+    // 11. MODAL & TOAST HELPERS
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error'
+        ? 'bg-red-600 text-white'
+        : 'bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900';
+
+      toast.className = `${bgClass} backdrop-blur-md px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold text-center animate-sheet`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 2600);
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>
